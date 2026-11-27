@@ -2,39 +2,42 @@ import streamlit as st
 import pandas as pd
 import numpy as np
 
-# 1. Page configuration
-st.set_page_config(page_title="My Starter App", layout="wide")
-st.title("Streamlit Starter Dashboard")
+st.set_page_config(page_title="Data Dashboard", layout="wide")
+st.title("Interactive Data Dashboard")
 
-# 2. Sidebar widgets
-st.sidebar.header("Controls")
-user_name = st.sidebar.text_input("Your Name", "Andre")
-num_points = st.sidebar.slider("Number of Data Points", min_value=10, max_value=100, value=30)
-chart_type = st.sidebar.selectbox("Chart Type", ["Line Chart", "Bar Chart", "Area Chart"])
+# Sidebar file uploader
+uploaded_file = st.sidebar.file_uploader("Upload a CSV file", type=["csv"])
 
-# 3. Greeting & Layout Columns
-st.write(f"Welcome back, **{user_name}**! Adjust the controls in the sidebar to update the data below.")
+if uploaded_file is not None:
+    df = pd.read_csv(uploaded_file)
+    st.sidebar.success("Custom CSV loaded!")
+else:
+    st.info("Showing sample data. Upload a CSV in the sidebar to analyze your own dataset.")
+    df = pd.DataFrame(
+        np.random.randn(30, 3),
+        columns=["Metric A", "Metric B", "Metric C"]
+    )
+
+# Top KPI summary row
+kpi1, kpi2, kpi3 = st.columns(3)
+kpi1.metric("Total Rows", f"{len(df):,}")
+kpi2.metric("Total Columns", len(df.columns))
+numeric_cols = df.select_dtypes(include="number").columns.tolist()
+kpi3.metric("Numeric Fields", len(numeric_cols))
+
+st.divider()
+
+# Main layout
 col1, col2 = st.columns(2)
 
-# Generate sample data
-data = pd.DataFrame(
-    np.random.randn(num_points, 3),
-    columns=["Series A", "Series B", "Series C"]
-)
-
-# 4. Left Column: Interactive Chart
 with col1:
-    st.subheader(f"{chart_type} Preview")
-    if chart_type == "Line Chart":
-        st.line_chart(data)
-    elif chart_type == "Bar Chart":
-        st.bar_chart(data)
-    else:
-        st.area_chart(data)
+    st.subheader("Data Preview")
+    st.dataframe(df, width="stretch")
 
-# 5. Right Column: Data Table & Button
 with col2:
-    st.subheader("Raw Data Table")
-    st.dataframe(data, width="stretch")
-    if st.button("Regenerate Random Numbers"):
-        st.toast("Data refreshed!")
+    st.subheader("Trend Visualization")
+    if numeric_cols:
+        selected_col = st.selectbox("Choose a numeric column to plot", numeric_cols)
+        st.line_chart(df[selected_col], width="stretch")
+    else:
+        st.warning("No numeric columns found to chart.")
